@@ -1,0 +1,48 @@
+# 依赖包
+node_modules/
+
+# 编译输出
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# 编辑器目录和文件
+.idea
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# 前端构建输出
+dist/
+build/
+
+# 后端构建输出
+bin/
+obj/
+
+# 测试覆盖率报告
+coverage/
+.nyc_output/
+
+# 环境变量文件
+.env
+.env.local
+.env.*.local
+
+# 临时文件
+*.tmp
+*.temp
+.cache/
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3

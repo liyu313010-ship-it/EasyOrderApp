@@ -1,0 +1,315 @@
+page {
+  background-color: #f7f7fb;
+  color: #333;
+}
+
+:root, page {
+  --brand-primary: #FF6B35;
+  --brand-secondary: #FF9F43;
+  --bg: #f7f7fb;
+  --text-primary: #333;
+  --text-secondary: #666;
+  --text-light: #999;
+  --border-light: rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 6rpx 18rpx rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 12rpx 30rpx rgba(0, 0, 0, 0.08);
+  --radius-md: 20rpx;
+  --radius-lg: 30rpx;
+}
+
+.container {
+  padding: 30rpx;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-row {
+  flex-direction: row;
+}
+
+.flex-column {
+  flex-direction: column;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.align-center {
+  align-items: center;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.font-bold {
+  font-weight: bold;
+}
+
+.font-size-sm {
+  font-size: 24rpx;
+}
+
+.font-size-base {
+  font-size: 28rpx;
+}
+
+.font-size-lg {
+  font-size: 32rpx;
+}
+
+.font-size-xl {
+  font-size: 36rpx;
+}
+
+.text-primary {
+  color: #FF6B35;
+}
+
+.text-secondary {
+  color: #FFB84D;
+}
+
+.text-success {
+  color: #4CAF50;
+}
+
+.text-danger {
+  color: #F44336;
+}
+
+.text-gray {
+  color: #999;
+}
+
+.bg-white {
+  background-color: #ffffff;
+}
+
+.bg-primary {
+  background-color: #FF6B35;
+}
+
+.bg-secondary {
+  background-color: #FFB84D;
+}
+
+.p-10 {
+  padding: 10rpx;
+}
+
+.p-20 {
+  padding: 20rpx;
+}
+
+.p-30 {
+  padding: 30rpx;
+}
+
+.m-10 {
+  margin: 10rpx;
+}
+
+.m-20 {
+  margin: 20rpx;
+}
+
+.m-30 {
+  margin: 30rpx;
+}
+
+.mt-10 {
+  margin-top: 10rpx;
+}
+
+.mt-20 {
+  margin-top: 20rpx;
+}
+
+.mt-30 {
+  margin-top: 30rpx;
+}
+
+.mb-10 {
+  margin-bottom: 10rpx;
+}
+
+.mb-20 {
+  margin-bottom: 20rpx;
+}
+
+.mb-30 {
+  margin-bottom: 30rpx;
+}
+
+.ml-10 {
+  margin-left: 10rpx;
+}
+
+.ml-20 {
+  margin-left: 20rpx;
+}
+
+.mr-10 {
+  margin-right: 10rpx;
+}
+
+.mr-20 {
+  margin-right: 20rpx;
+}
+
+.rounded {
+  border-radius: 10rpx;
+}
+
+.rounded-lg {
+  border-radius: 20rpx;
+}
+
+.shadow {
+  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.1);
+}
+
+.shadow-lg {
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.15);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx 40rpx;
+  border-radius: 50rpx;
+  font-size: 28rpx;
+  font-weight: bold;
+  transition: all 0.3s ease;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary {
+  background-color: #FF6B35;
+  background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-secondary) 100%);
+  color: white;
+}
+
+.btn-secondary {
+  background-color: #FFB84D;
+  background: linear-gradient(135deg, #FFB84D 0%, #FFD700 100%);
+  color: white;
+}
+
+.btn-outline {
+  background: rgba(255, 255, 255, 0.9);
+  border: 2rpx solid rgba(255, 107, 53, 0.35);
+  color: var(--brand-primary);
+  box-shadow: none;
+}
+
+.btn:active {
+  transform: scale(0.98);
+  filter: brightness(0.98);
+}
+
+.btn[disabled], .btn.disabled {
+  opacity: 0.6;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-lg {
+  padding: 30rpx 60rpx;
+  font-size: 32rpx;
+}
+
+.card {
+  background: white;
+  border-radius: 20rpx;
+  padding: 30rpx;
+  border: 1rpx solid var(--border-light);
+  box-shadow: var(--shadow-md);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4rpx 12rpx;
+  border-radius: 20rpx;
+  font-size: 20rpx;
+  font-weight: bold;
+}
+
+.badge-hot {
+  background: linear-gradient(135deg, #FF6B35 0%, #FF8C61 100%);
+  color: white;
+}
+
+.badge-new {
+  background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+  color: white;
+}
+
+.badge-spicy {
+  background: linear-gradient(135deg, #F44336 0%, #FF5722 100%);
+  color: white;
+}
+
+.price {
+  color: #FF6B35;
+  font-weight: bold;
+  font-size: 36rpx;
+}
+
+.price::before {
+  content: '¥';
+  font-size: 24rpx;
+  margin-right: 4rpx;
+}
+
+.line-through {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 60rpx;
+  color: var(--text-light);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100rpx 60rpx;
+  color: var(--text-light);
+}
+
+.empty-icon {
+  font-size: 120rpx;
+  margin-bottom: 20rpx;
+}
+
+.empty-text {
+  font-size: 28rpx;
+}
