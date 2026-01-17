@@ -42,7 +42,7 @@
 
 ### 后端 (EasyOrderBackend)
 *   **框架**：.NET 9 (ASP.NET Core Web API)
-*   **数据库**：MySQL 8.0 (Entity Framework Core Code-First 9.0.0)
+*   **数据库**：MySQL 9.4.0 (Entity Framework Core Code-First 9.0.0)
 *   **认证**：JWT (JSON Web Tokens)
 *   **API文档**：Swagger UI 7.0.0
 *   **验证**：FluentValidation 11.10.0
@@ -66,7 +66,7 @@
 ### 1. 环境准备
 *   安装 .NET 9 SDK
 *   安装 Node.js (>=20.19.5)
-*   安装 MySQL 8.0 并运行服务
+*   安装 MySQL 9.4.0 并运行服务
 *   配置 MySQL 密码为 `123456`（或修改配置文件）
 
 ### 2. 启动后端
