@@ -41,19 +41,19 @@
 ## 🛠️ 技术栈
 
 ### 后端 (EasyOrderBackend)
-*   **框架**：.NET 8 (ASP.NET Core Web API)
-*   **数据库**：MySQL 8.0 (Entity Framework Core Code-First)
+*   **框架**：.NET 9 (ASP.NET Core Web API)
+*   **数据库**：MySQL 8.0 (Entity Framework Core Code-First 9.0.0)
 *   **认证**：JWT (JSON Web Tokens)
-*   **API文档**：Swagger UI
-*   **验证**：FluentValidation
+*   **API文档**：Swagger UI 7.0.0
+*   **验证**：FluentValidation 11.10.0
 *   **其他**：
     *   自动数据库初始化和种子数据
     *   全局异常处理
     *   CORS 跨域支持
 
 ### 前端 (EasyOrderFrontend)
-*   **框架**：uni-app (Vue 3 + TypeScript + Vite)
-*   **状态管理**：Pinia (带持久化存储)
+*   **框架**：uni-app 3.0.0-alpha (Vue 3.4.21 + TypeScript + Vite)
+*   **状态管理**：Pinia 2.1.7 (带持久化存储)
 *   **UI设计**：
     *   现代化渐变色彩设计
     *   流畅的动画效果
@@ -64,8 +64,8 @@
 ## 🚀 快速启动
 
 ### 1. 环境准备
-*   安装 .NET 8 SDK
-*   安装 Node.js (v18+)
+*   安装 .NET 9 SDK
+*   安装 Node.js (>=20.19.5)
 *   安装 MySQL 8.0 并运行服务
 *   配置 MySQL 密码为 `123456`（或修改配置文件）
 
