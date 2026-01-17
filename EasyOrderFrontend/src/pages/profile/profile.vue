@@ -11,7 +11,7 @@
         <text v-else class="table">管理员账号</text>
         <text class="build">Build: 2026-01-16-01</text>
       </view>
-      <button class="btn btn-primary" v-if="!isLoggedIn" @click="goLogin">登录 / 注册</button>
+      <button class="btn btn-primary" v-if="!isLoggedIn" @click="goLogin">立即登录</button>
       <button class="btn btn-primary" v-else @click="logout">退出登录</button>
     </view>
 
