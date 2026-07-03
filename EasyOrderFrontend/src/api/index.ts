@@ -1,4 +1,5 @@
 import api from '../utils/api'
+import { config } from '../config'
 
 export interface Category {
   id: number
@@ -49,6 +50,7 @@ export interface Order {
   discountAmount: number
   finalAmount: number
   status: string
+  orderType: 'DineIn' | 'Delivery'
   remark: string
   tableNumber: string
   peopleCount: number
@@ -150,19 +152,57 @@ export interface ApiResponse<T> {
   errors: string[]
 }
 
+export interface AuthResult {
+  token: string
+  username: string
+  userId: number
+  role: string
+  avatarUrl?: string
+}
+
+const resolveAssetUrl = (url: string) => {
+  if (!url || /^(https?:|data:|blob:)/i.test(url)) return url
+  return `${config.assetBaseUrl}${url.startsWith('/') ? '' : '/'}${url}`
+}
+
+const normalizeMenuItem = (item: MenuItem): MenuItem => ({
+  ...item,
+  imageUrl: resolveAssetUrl(item.imageUrl)
+})
+
+const normalizeMenuList = async (request: Promise<ApiResponse<MenuItem[]>>) => {
+  const response = await request
+  response.data = (response.data || []).map(normalizeMenuItem)
+  return response
+}
+
+const normalizeMenuDetail = async (request: Promise<ApiResponse<MenuItem>>) => {
+  const response = await request
+  if (response.data) response.data = normalizeMenuItem(response.data)
+  return response
+}
+
+export interface PagedResult<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
 export const menuApi = {
   getCategories: () => api.get<ApiResponse<Category[]>>('/menu/categories'),
   getCategoriesForAdmin: () => api.get<ApiResponse<Category[]>>('/menu/categories/all'),
   
   getCategoryById: (id: number) => api.get<ApiResponse<Category>>(`/menu/categories/${id}`),
   
-  getAllMenuItems: () => api.get<ApiResponse<MenuItem[]>>('/menu/items'),
-  getAllMenuItemsForAdmin: () => api.get<ApiResponse<MenuItem[]>>('/menu/items/all'),
+  getAllMenuItems: () => normalizeMenuList(api.get<ApiResponse<MenuItem[]>>('/menu/items')),
+  getAllMenuItemsForAdmin: () => normalizeMenuList(api.get<ApiResponse<MenuItem[]>>('/menu/items/all')),
   
-  getMenuItemsByCategory: (categoryId: number) => 
-    api.get<ApiResponse<MenuItem[]>>(`/menu/items/category/${categoryId}`),
+  getMenuItemsByCategory: (categoryId: number) =>
+    normalizeMenuList(api.get<ApiResponse<MenuItem[]>>(`/menu/items/category/${categoryId}`)),
   
-  getMenuItemById: (id: number) => api.get<ApiResponse<MenuItem>>(`/menu/items/${id}`),
+  getMenuItemById: (id: number) => normalizeMenuDetail(api.get<ApiResponse<MenuItem>>(`/menu/items/${id}`)),
 
   createCategory: (data: { name: string; description: string; icon: string; sortOrder: number }) =>
     api.post<ApiResponse<Category>>('/menu/categories', data),
@@ -212,12 +252,13 @@ export const orderApi = {
   getOrdersByUserId: (userId: number) => 
     api.get<ApiResponse<Order[]>>(`/orders/user/${userId}`),
   
-  getAllOrders: () => api.get<ApiResponse<Order[]>>('/orders'),
+  getAllOrders: (page = 1, pageSize = 50) =>
+    api.get<ApiResponse<PagedResult<Order>>>(`/orders?page=${page}&pageSize=${pageSize}`),
 
   getOrderById: (id: number) => api.get<ApiResponse<Order>>(`/orders/${id}`),
   
   createOrder: (data: {
-    userId: number
+    clientRequestId: string
     orderItems: { menuItemId: number; quantity: number; remark: string }[]
     remark: string
     tableNumber: string
@@ -229,10 +270,10 @@ export const orderApi = {
   updateOrderStatus: (id: number, status: string) => 
     api.put<ApiResponse<Order>>(`/orders/${id}/status`, { status }),
   
-  processPayment: (data: { orderId: number; paymentMethod: string }) => 
+  processPayment: (data: { orderId: number; paymentMethod: string; idempotencyKey: string }) => 
     api.post<ApiResponse<Order>>('/orders/payment', data),
 
-  settleOrder: (orderId: number, data: { paymentMethod: string; userCouponId?: number; addressId?: number; needInvoice: boolean }) =>
+  settleOrder: (orderId: number, data: { idempotencyKey: string; paymentMethod: string; userCouponId?: number; addressId?: number; needInvoice: boolean }) =>
     api.post<ApiResponse<Order>>(`/orders/${orderId}/settle`, data),
 
   issueInvoice: (id: number, data: { title: string; taxNo: string; email: string; saveToProfile: boolean }) =>
@@ -241,13 +282,13 @@ export const orderApi = {
 
 export const authApi = {
   login: (username: string, password: string) => 
-    api.post<ApiResponse<{ token: string; username: string; userId: number; avatarUrl?: string }>>('/auth/login', {
+    api.post<ApiResponse<AuthResult>>('/auth/login', {
       username,
       password
     }),
   
   register: (username: string, password: string, email: string, phone: string) => 
-    api.post<ApiResponse<{ token: string; username: string; userId: number; avatarUrl?: string }>>('/auth/register', {
+    api.post<ApiResponse<AuthResult>>('/auth/register', {
       username,
       password,
       email,
@@ -255,7 +296,7 @@ export const authApi = {
     }),
   
   wechatLogin: (code: string) => 
-    api.post<ApiResponse<{ token: string; username: string; userId: number; avatarUrl?: string }>>('/auth/wechat-login', {
+    api.post<ApiResponse<AuthResult>>('/auth/wechat-login', {
       code
     })
 }
@@ -307,10 +348,12 @@ export const couponApi = {
 }
 
 export const userApi = {
-  getAll: () => api.get<ApiResponse<User[]>>('/users'),
+  getAll: (page = 1, pageSize = 50) =>
+    api.get<ApiResponse<PagedResult<User>>>(`/users?page=${page}&pageSize=${pageSize}`),
   getProfile: () => api.get<ApiResponse<User>>('/users/profile'),
   updateStatus: (id: number, isActive: boolean) => api.put<ApiResponse<boolean>>(`/users/${id}/status`, { isActive }),
-  resetPassword: (id: number) => api.post<ApiResponse<boolean>>(`/users/${id}/reset-password`, {}),
+  resetPassword: (id: number) =>
+    api.post<ApiResponse<{ temporaryPassword: string }>>(`/users/${id}/reset-password`, {}),
   updateProfile: (data: { phone?: string; email?: string; avatarUrl?: string }) =>  
     api.put<ApiResponse<{ id: number; username: string; email: string; phone: string; avatarUrl: string }>>('/users/profile', data)
 }

@@ -1,235 +1,90 @@
-# EasyOrder 易点餐系统
+# EasyOrder 易点餐
 
-一个现代化、全功能的商业级扫码点餐小程序，支持多用户点餐、同桌加菜合并、商家后台管理、订单状态流转等完整业务流程。
+扫码点餐与餐厅管理系统。前端使用 uni-app、Vue 3 和 TypeScript，可构建 H5 与微信小程序；后端使用 ASP.NET Core、EF Core 和 MySQL。
 
-## 🌟 主要功能
+## 当前能力
 
-### 📱 用户端 (微信小程序/H5)
-*   **扫码点餐**：通过桌码二维码快速进入点餐页面，自动识别桌号。
-*   **精美菜单**：
-    *   菜品分类展示，支持左滑切换分类。
-    *   菜品详情页，支持大图预览、推荐标记。
-    *   辣度选择（微辣/中辣/特辣，可由管理员配置）。
-*   **流畅购物车**：
-    *   支持商品数量加减、移除。
-    *   购物车动画效果，提升用户体验。
-    *   智能区分不同辣度的同一菜品。
-*   **同桌加菜**：同一桌号未结算前，多人提交订单会自动合并到主订单，支持多人协作点餐。
-*   **完整订单流程**：
-    *   提交订单 -> 等待接单 -> 制作中 -> 上菜 -> 用餐结束去结算。
-    *   实时更新订单状态，支持订单追踪。
-*   **结算支付**：
-    *   支持选择优惠券、填写发票信息。
-    *   模拟微信/支付宝支付流程。
-    *   支付成功后自动生成订单记录。
-*   **个人中心**：
-    *   查看历史订单、订单详情。
-    *   管理优惠券、我的消息。
-    *   地址管理、发票信息管理。
+- 扫码选桌、菜单、购物车、堂食/外送下单
+- 同桌加菜合单，创建请求与结算请求幂等
+- `Submitted → Preparing → Served → Paid → Completed` 受控订单状态流
+- 优惠券、地址、发票、评价、消息和客服会话
+- 独立的菜单、订单、桌码、用户、优惠券、评价和销售管理页
+- JWT 认证、角色授权、上传图片校验、登录限流和受限 CORS
+- EF Core migrations、后端集成测试、前端类型检查和 CI
 
-### 👨‍🍳 商家/管理端
-*   **菜品管理**：
-    *   分类管理（增删改查、排序、图标设置）。
-    *   菜品管理（图片上传、价格调整、描述编辑）。
-    *   推荐/辣度标记，辣度选项配置。
-*   **订单管理**：
-    *   实时查看餐厅进行中订单（新订单、制作中、已上菜）。
-    *   订单状态流转：接单 -> 上菜 -> 完成/结算。
-    *   查看桌号、人数、备注及详细菜单。
-*   **数据统计**：销售数据、热门菜品分析。
+## 环境
 
-## 🛠️ 技术栈
+- .NET 9 SDK/Runtime，或允许主版本前滚的更新版 SDK/Runtime
+- Node.js 20.19.5 及以上
+- MySQL 9.x
 
-### 后端 (EasyOrderBackend)
-*   **框架**：.NET 9 (ASP.NET Core Web API)
-*   **数据库**：MySQL 9.4.0 (Entity Framework Core Code-First 9.0.0)
-*   **认证**：JWT (JSON Web Tokens)
-*   **API文档**：Swagger UI 7.0.0
-*   **验证**：FluentValidation 11.10.0
-*   **其他**：
-    *   自动数据库初始化和种子数据
-    *   全局异常处理
-    *   CORS 跨域支持
+## 本地配置
 
-### 前端 (EasyOrderFrontend)
-*   **框架**：uni-app 3.0.0-alpha (Vue 3.4.21 + TypeScript + Vite)
-*   **状态管理**：Pinia 2.1.7 (带持久化存储)
-*   **UI设计**：
-    *   现代化渐变色彩设计
-    *   流畅的动画效果
-    *   响应式布局
-*   **网络请求**：封装的 API 服务
-*   **组件化开发**：模块化设计，易于维护和扩展
+敏感配置不在仓库中保存。进入 `EasyOrderBackend` 后使用 User Secrets：
 
-## 🚀 快速启动
-
-### 1. 环境准备
-*   安装 .NET 9 SDK
-*   安装 Node.js (>=20.19.5)
-*   安装 MySQL 9.4.0 并运行服务
-*   配置 MySQL 密码为 `123456`（或修改配置文件）
-
-### 2. 启动后端
-1.  进入后端目录：
-    ```bash
-    cd EasyOrderBackend
-    ```
-2.  还原依赖：
-    ```bash
-    dotnet restore
-    ```
-3.  启动服务：
-    ```bash
-    dotnet run
-    ```
-    *   系统会自动创建数据库 `EasyOrderDB` 并初始化示例数据
-    *   默认管理员账号：`admin` / `123456`
-    *   Swagger 文档地址：`https://localhost:5001/swagger`
-
-### 3. 启动前端
-1.  进入前端目录：
-    ```bash
-    cd EasyOrderFrontend
-    ```
-2.  安装依赖：
-    ```bash
-    npm install
-    ```
-3.  运行开发服务器：
-    *   **H5 模式**：
-        ```bash
-        npm run dev:h5
-        ```
-        访问地址：`http://localhost:3000`
-    *   **微信小程序模式**：
-        ```bash
-        npm run dev:mp-weixin
-        ```
-        在微信开发者工具中导入 `dist/dev/mp-weixin` 目录
-
-## 📝 业务流程说明
-
-### 🌶️ 辣度选择逻辑
-*   管理员在后台编辑菜品时，可配置辣度选项（如 `微辣,中辣,特辣`）。
-*   若未配置，用户点餐时无需选择辣度。
-*   若已配置，用户必须选择其中一项才能加入购物车。
-
-### 🔄 订单流转与合并
-1.  **扫码进入**：用户扫描桌码二维码，自动识别桌号。
-2.  **点餐加购**：用户浏览菜单，选择菜品和辣度，加入购物车。
-3.  **提交订单**：用户 A 提交订单，系统创建订单 `ORD001`，状态 `Submitted`。
-4.  **同桌加菜**：用户 B（或 A）在同一桌号再次提交新菜品。
-5.  **自动合并**：系统检测到该桌有进行中订单，自动将新菜品追加到原订单中，更新总金额。
-6.  **商家处理**：
-    *   商家接单，状态变为 `Preparing`（制作中）。
-    *   制作完成，商家标记为 `Served`（已上菜）。
-7.  **结算支付**：用户点击“去结算”，选择支付方式完成支付，订单状态变为 `Paid`。
-
-### 🎨 设计特色
-*   **视觉设计**：
-    *   采用橙色系为主色调，激发食欲。
-    *   渐变色彩搭配，现代化视觉体验。
-    *   卡片式布局，清晰的信息层级。
-*   **交互体验**：
-    *   流畅的动画效果，提升用户体验。
-    *   响应式设计，适配各种屏幕尺寸。
-    *   直观的操作流程，降低用户学习成本。
-
-## 📂 项目结构
-
+```powershell
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=EasyOrderDB;User=easyorder;Password=替换为强密码;SslMode=Preferred"
+dotnet user-secrets set "Jwt:SecretKey" "替换为至少32字节的随机字符串"
+dotnet user-secrets set "Seed:AdminPassword" "替换为至少12位的初始管理员密码"
+dotnet user-secrets set "WeChat:AppId" "微信小程序AppId"
+dotnet user-secrets set "WeChat:AppSecret" "微信小程序AppSecret"
 ```
+
+首次启动会应用 `InitialCreate` migration，并在配置了 `Seed:AdminPassword` 时创建管理员 `admin`。密码只用于首次创建，不会在后续启动时覆盖。
+
+旧版本使用 `EnsureCreated` 创建的数据库没有 migration 历史。升级时请先备份，再迁移到一个新数据库；不要直接对旧库运行 `InitialCreate`。
+
+## 启动
+
+后端：
+
+```powershell
+cd EasyOrderBackend
+dotnet restore
+dotnet run --launch-profile http
+```
+
+- API：`http://localhost:5000/api`
+- Swagger（开发环境）：`http://localhost:5000/swagger`
+
+前端：
+
+```powershell
+cd EasyOrderFrontend
+npm ci
+npm run dev:h5
+```
+
+- H5：`http://localhost:8081`，通过 Vite 将 `/api` 代理到后端
+- 微信小程序：`npm run dev:mp-weixin`，导入 `dist/dev/mp-weixin`
+- 真机调试需要在 `.env.local` 中设置 `VITE_MP_API_BASE_URL` 为开发机局域网地址
+
+可复制 [EasyOrderFrontend/.env.example](EasyOrderFrontend/.env.example) 作为环境配置起点。
+
+## 验证
+
+```powershell
+dotnet test EasyOrderBackend.Tests/EasyOrderBackend.Tests.csproj
+cd EasyOrderFrontend
+npm run check
+```
+
+`npm run check` 会依次执行 TypeScript 检查、H5 构建和微信小程序构建。GitHub Actions 会执行同样的后端与前端检查。
+
+## 生产注意事项
+
+- 开发环境提供模拟结算；Production 环境会拒绝模拟支付。接入微信/支付宝服务端支付、签名验证和异步回调前，不应开放真实收款。
+- 微信登录通过官方 `jscode2session` 获取 OpenId，生产环境必须配置真实 AppId/AppSecret。
+- CORS 来源通过 `Cors:AllowedOrigins` 配置；不要使用通配来源。
+- 上传接口仅允许管理员上传经文件头验证的 JPG、PNG、WebP，最大 5 MB。
+- 运行期上传目录、User Secrets、微信私有项目配置和 `.env` 文件都不会进入版本控制。
+
+## 目录
+
+```text
 EasyOrderApp/
-├── EasyOrderBackend/          # 后端 ASP.NET Core 项目
-│   ├── Controllers/           # API 控制器
-│   ├── Data/                  # 数据库上下文和初始化
-│   ├── DTOs/                  # 数据传输对象
-│   ├── Middleware/            # 中间件（异常处理等）
-│   ├── Migrations/            # 数据库迁移
-│   ├── Models/                # 数据模型
-│   ├── Services/              # 业务服务层
-│   ├── Validators/            # 数据验证
-│   ├── wwwroot/               # 静态文件
-│   ├── appsettings.json       # 配置文件
-│   └── Program.cs             # 程序入口
-├── EasyOrderFrontend/         # 前端 uni-app 项目
-│   ├── public/                # 静态资源
-│   ├── src/                   # 源代码
-│   │   ├── api/               # API 封装
-│   │   ├── components/        # 组件
-│   │   ├── config/            # 配置
-│   │   ├── pages/             # 页面
-│   │   ├── stores/            # Pinia 状态管理
-│   │   ├── styles/            # 全局样式
-│   │   ├── utils/             # 工具函数
-│   │   ├── App.vue            # 根组件
-│   │   └── main.ts            # 入口文件
-│   ├── .gitignore            # Git 忽略配置
-│   ├── package.json          # 依赖配置
-│   └── vite.config.ts        # Vite 配置
-├── README.md                 # 项目说明文档
-└── .gitignore                # Git 忽略配置
+├── EasyOrderBackend/        ASP.NET Core API、EF migrations
+├── EasyOrderBackend.Tests/  xUnit 集成与工作流测试
+├── EasyOrderFrontend/       uni-app H5/微信小程序
+└── .github/workflows/       CI
 ```
-
-## 🔧 核心技术实现
-
-### 后端
-*   **RESTful API**：规范的 API 设计，支持前后端分离。
-*   **JWT 认证**：安全的身份验证机制。
-*   **数据验证**：FluentValidation 实现强大的数据验证。
-*   **自动迁移**：Entity Framework Core 自动数据库迁移。
-*   **异常处理**：全局异常处理中间件，统一错误响应。
-
-### 前端
-*   **状态管理**：Pinia 管理购物车、用户等状态，支持持久化。
-*   **API 封装**：统一的 API 调用封装，简化开发。
-*   **组件化**：模块化组件设计，提高代码复用性。
-*   **图片懒加载**：优化性能，提升加载速度。
-*   **响应式设计**：适配不同屏幕尺寸。
-
-## 📊 数据库设计
-
-核心实体：
-*   **User**：用户信息
-*   **Category**：菜品分类
-*   **MenuItem**：菜品信息
-*   **Order**：订单信息
-*   **OrderItem**：订单明细
-*   **Coupon**：优惠券
-*   **TableQrCode**：桌码信息
-
-## 🤝 开发协作
-
-### 分支管理
-```bash
-# 创建功能分支
-git checkout -b feature/new-feature
-
-# 开发完成后合并到主分支
-git checkout master
-git merge feature/new-feature
-git push origin master
-```
-
-### 代码规范
-*   后端：遵循 C# 编码规范，使用 .NET 8 特性。
-*   前端：遵循 Vue 3 最佳实践，使用 TypeScript 确保类型安全。
-
-## 📈 未来规划
-
-*   [ ] 实现真实支付集成（微信支付/支付宝）
-*   [ ] 添加餐桌状态管理
-*   [ ] 实现菜品库存管理
-*   [ ] 添加用户评价功能
-*   [ ] 实现数据报表和统计分析
-
-## 📄 许可证
-
-MIT License
-
-## 📞 联系方式
-
-如有问题或建议，欢迎联系开发团队。
-
----
-
-**易点餐** - 让点餐更简单，让用餐更愉快！

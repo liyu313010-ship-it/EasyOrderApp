@@ -11,7 +11,9 @@
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:mp-weixin": "uni build -p mp-weixin",
     "dev:h5": "uni",
-    "build:h5": "uni build"
+    "build:h5": "uni build",
+    "typecheck": "vue-tsc --noEmit",
+    "check": "npm run typecheck && npm run build:h5 && npm run build:mp-weixin"
   },
   "dependencies": {
     "@dcloudio/uni-app": "^3.0.0-alpha-4020420240930001",

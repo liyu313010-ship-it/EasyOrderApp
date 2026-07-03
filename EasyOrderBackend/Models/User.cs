@@ -23,7 +23,7 @@ namespace EasyOrderBackend.Models
         public string Phone { get; set; } = string.Empty;
 
         [MaxLength(100)]
-        public string OpenId { get; set; } = string.Empty;
+        public string? OpenId { get; set; }
 
         [MaxLength(20)]
         public string Role { get; set; } = "User";

@@ -4,14 +4,16 @@ using EasyOrderBackend.Models;
 using EasyOrderBackend.DTOs;
 using EasyOrderBackend.Constants;
 using Microsoft.Extensions.Logging;
+using System.Data;
 
 namespace EasyOrderBackend.Services
 {
     public interface IOrderService
     {
-        Task<ApiResponse<List<OrderDto>>> GetAllOrdersAsync();
+        Task<ApiResponse<PagedResult<OrderDto>>> GetAllOrdersAsync(int page, int pageSize);
         Task<ApiResponse<List<OrderDto>>> GetOrdersByUserIdAsync(int userId);
         Task<ApiResponse<OrderDto>> GetOrderByIdAsync(int id);
+        Task<bool> UserCanAccessOrderAsync(int userId, int orderId);
         Task<ApiResponse<OrderDto>> CreateOrderAsync(int userId, CreateOrderDto dto);
         Task<ApiResponse<OrderDto>> UpdateOrderStatusAsync(int id, UpdateOrderStatusDto dto);
         Task<ApiResponse<bool>> DeleteOrderAsync(int id);
@@ -25,25 +27,39 @@ namespace EasyOrderBackend.Services
     {
         private readonly EasyOrderDbContext _context;
         private readonly ILogger<OrderService> _logger;
+        private readonly IHostEnvironment _environment;
         private static readonly char[] SpiceSplitSeparators = [',', '，'];
 
-        public OrderService(EasyOrderDbContext context, ILogger<OrderService> logger)
+        public OrderService(EasyOrderDbContext context, ILogger<OrderService> logger, IHostEnvironment environment)
         {
             _context = context;
             _logger = logger;
+            _environment = environment;
         }
 
-        public async Task<ApiResponse<List<OrderDto>>> GetAllOrdersAsync()
+        public async Task<ApiResponse<PagedResult<OrderDto>>> GetAllOrdersAsync(int page, int pageSize)
         {
-            var orders = await _context.Orders
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            var query = _context.Orders.AsNoTracking();
+            var total = await query.CountAsync();
+            var orders = await query
                 .Include(o => o.User)
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.MenuItem)
                 .OrderByDescending(o => o.CreatedAt)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(o => MapToDto(o))
                 .ToListAsync();
 
-            return ApiResponseHelper.SuccessResponse(orders);
+            return ApiResponseHelper.SuccessResponse(new PagedResult<OrderDto>
+            {
+                Items = orders,
+                Total = total,
+                Page = page,
+                PageSize = pageSize
+            });
         }
 
         public async Task<ApiResponse<List<OrderDto>>> GetOrdersByUserIdAsync(int userId)
@@ -52,7 +68,7 @@ namespace EasyOrderBackend.Services
                 .Include(o => o.User)
                 .Include(o => o.OrderItems)
                     .ThenInclude(oi => oi.MenuItem)
-                .Where(o => o.UserId == userId)
+                .Where(o => o.UserId == userId || o.OrderRequests.Any(r => r.UserId == userId))
                 .OrderByDescending(o => o.CreatedAt)
                 .Select(o => MapToDto(o))
                 .ToListAsync();
@@ -76,11 +92,27 @@ namespace EasyOrderBackend.Services
             return ApiResponseHelper.SuccessResponse(MapToDto(order));
         }
 
+        public Task<bool> UserCanAccessOrderAsync(int userId, int orderId) => _context.Orders
+            .AsNoTracking()
+            .AnyAsync(o => o.Id == orderId &&
+                (o.UserId == userId || o.OrderRequests.Any(r => r.UserId == userId)));
+
         public async Task<ApiResponse<OrderDto>> CreateOrderAsync(int userId, CreateOrderDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
+                var previousOrderId = await _context.OrderRequests
+                    .Where(r => r.UserId == userId && r.ClientRequestId == dto.ClientRequestId)
+                    .Select(r => (int?)r.OrderId)
+                    .FirstOrDefaultAsync();
+                if (previousOrderId.HasValue)
+                {
+                    var previousOrder = await LoadOrderAsync(previousOrderId.Value);
+                    await transaction.CommitAsync();
+                    return ApiResponseHelper.SuccessResponse(MapToDto(previousOrder!), "重复请求已返回原订单");
+                }
+
                 var user = await _context.Users.FindAsync(userId);
                 if (user == null)
                 {
@@ -94,6 +126,15 @@ namespace EasyOrderBackend.Services
 
                 decimal totalAmount = 0;
                 var orderItems = new List<OrderItem>();
+
+                Address? deliveryAddress = null;
+                if (dto.OrderType == "Delivery")
+                {
+                    deliveryAddress = await _context.Addresses.FirstOrDefaultAsync(a =>
+                        a.Id == dto.AddressId && a.UserId == userId);
+                    if (deliveryAddress == null)
+                        return ApiResponseHelper.ErrorResponse<OrderDto>("配送地址不存在");
+                }
 
                 foreach (var itemDto in dto.OrderItems)
                 {
@@ -121,11 +162,11 @@ namespace EasyOrderBackend.Services
 
                 // Check if there is an existing active order for the same table
                 Order? existingOrder = null;
-                if (!string.IsNullOrEmpty(dto.TableNumber))
+                if (dto.OrderType == "DineIn" && !string.IsNullOrWhiteSpace(dto.TableNumber))
                 {
                     existingOrder = await _context.Orders
                         .Include(o => o.OrderItems)
-                        .Where(o => o.TableNumber == dto.TableNumber && 
+                        .Where(o => o.OrderType == "DineIn" && o.TableNumber == dto.TableNumber.Trim() && 
                                     (o.Status == OrderStatus.Submitted || o.Status == OrderStatus.Preparing || o.Status == OrderStatus.Served))
                         .OrderByDescending(o => o.CreatedAt)
                         .FirstOrDefaultAsync();
@@ -161,6 +202,13 @@ namespace EasyOrderBackend.Services
                         existingOrder.Remark = (existingOrder.Remark + " | " + dto.Remark).Trim('|', ' ');
                     }
 
+                    _context.OrderRequests.Add(new OrderRequest
+                    {
+                        UserId = userId,
+                        ClientRequestId = dto.ClientRequestId,
+                        OrderId = existingOrder.Id
+                    });
+
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
 
@@ -174,7 +222,7 @@ namespace EasyOrderBackend.Services
                     return ApiResponseHelper.SuccessResponse(resultDto, "已合并到同桌订单");
                 }
 
-                var orderNumber = $"ORD{DateTime.Now:yyyyMMddHHmmss}{new Random().Next(1000, 9999)}";
+                var orderNumber = $"ORD{DateTime.UtcNow:yyyyMMddHHmmss}{Guid.NewGuid():N}"[..32];
                 var order = new Order
                 {
                     OrderNumber = orderNumber,
@@ -184,14 +232,26 @@ namespace EasyOrderBackend.Services
                     DiscountAmount = 0,
                     FinalAmount = totalAmount,
                     Status = OrderStatus.Submitted,
+                    OrderType = dto.OrderType,
                     Remark = dto.Remark,
-                    TableNumber = dto.TableNumber,
+                    TableNumber = dto.OrderType == "DineIn" ? dto.TableNumber.Trim() : string.Empty,
                     PeopleCount = Math.Max(1, dto.PeopleCount),
                     OrderItems = orderItems,
-                    CreatedAt = DateTime.UtcNow
+                    AddressName = deliveryAddress?.Name ?? string.Empty,
+                    AddressPhone = deliveryAddress?.Phone ?? string.Empty,
+                    AddressDetail = deliveryAddress?.Detail ?? string.Empty,
+                    CreatedAt = DateTime.UtcNow,
+                    UpdatedAt = DateTime.UtcNow
                 };
 
                 _context.Orders.Add(order);
+                await _context.SaveChangesAsync();
+                _context.OrderRequests.Add(new OrderRequest
+                {
+                    UserId = userId,
+                    ClientRequestId = dto.ClientRequestId,
+                    OrderId = order.Id
+                });
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
@@ -220,6 +280,9 @@ namespace EasyOrderBackend.Services
                 return ApiResponseHelper.ErrorResponse<OrderDto>("订单不存在");
             }
 
+            if (!OrderWorkflow.IsKnownStatus(dto.Status) || !OrderWorkflow.CanAdminTransition(order.Status, dto.Status))
+                return ApiResponseHelper.ErrorResponse<OrderDto>($"不允许从 {order.Status} 变更为 {dto.Status}");
+
             order.Status = dto.Status;
             order.UpdatedAt = DateTime.UtcNow;
 
@@ -245,6 +308,9 @@ namespace EasyOrderBackend.Services
                     return ApiResponseHelper.ErrorResponse<bool>("订单不存在");
                 }
 
+                if (order.Status != OrderStatus.Cancelled)
+                    return ApiResponseHelper.ErrorResponse<bool>("仅允许删除已取消订单");
+
                 _context.Orders.Remove(order);
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
@@ -264,25 +330,42 @@ namespace EasyOrderBackend.Services
             return await SettleOrderAsync(userId, dto.OrderId, new SettleOrderDto
             {
                 PaymentMethod = dto.PaymentMethod,
+                IdempotencyKey = dto.IdempotencyKey,
                 NeedInvoice = false
             });
         }
 
         public async Task<ApiResponse<OrderDto>> SettleOrderAsync(int userId, int orderId, SettleOrderDto dto)
         {
-            using var transaction = await _context.Database.BeginTransactionAsync();
+            if (_environment.IsProduction())
+                return ApiResponseHelper.ErrorResponse<OrderDto>("生产支付网关尚未配置，已拒绝模拟结算");
+
+            using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
             try
             {
-                var order = await _context.Orders.Include(o => o.OrderItems).FirstOrDefaultAsync(o => o.Id == orderId);
-                if (order == null || order.UserId != userId)
+                var order = await _context.Orders
+                    .Include(o => o.OrderItems)
+                    .Include(o => o.OrderRequests)
+                    .FirstOrDefaultAsync(o => o.Id == orderId);
+                if (order == null || (order.UserId != userId && !order.OrderRequests.Any(r => r.UserId == userId)))
                 {
                     return ApiResponseHelper.ErrorResponse<OrderDto>("订单不存在");
                 }
 
                 if (order.Status == OrderStatus.Paid)
                 {
+                    if (order.SettlementIdempotencyKey == dto.IdempotencyKey)
+                    {
+                        var paid = await LoadOrderAsync(order.Id);
+                        await transaction.CommitAsync();
+                        return ApiResponseHelper.SuccessResponse(MapToDto(paid!), "重复请求已返回原结算结果");
+                    }
                     return ApiResponseHelper.ErrorResponse<OrderDto>("订单已结算");
                 }
+
+
+                if (!OrderWorkflow.CanSettle(order.Status))
+                    return ApiResponseHelper.ErrorResponse<OrderDto>("订单上菜后才能结算");
 
                 if (string.IsNullOrWhiteSpace(dto.PaymentMethod))
                 {
@@ -357,6 +440,7 @@ namespace EasyOrderBackend.Services
                 order.FinalAmount = totalAmount - discountAmount;
                 order.Status = OrderStatus.Paid;
                 order.PaymentMethod = dto.PaymentMethod;
+                order.SettlementIdempotencyKey = dto.IdempotencyKey;
                 order.PaidAt = DateTime.UtcNow;
                 order.UpdatedAt = DateTime.UtcNow;
 
@@ -369,7 +453,7 @@ namespace EasyOrderBackend.Services
                         .ThenInclude(oi => oi.MenuItem)
                     .FirstOrDefaultAsync(o => o.Id == order.Id);
 
-                return ApiResponseHelper.SuccessResponse(MapToDto(paidOrder!), "支付成功");
+                return ApiResponseHelper.SuccessResponse(MapToDto(paidOrder!), "开发环境模拟支付成功");
             }
             catch (Exception ex)
             {
@@ -384,7 +468,9 @@ namespace EasyOrderBackend.Services
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                var order = await _context.Orders.Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem).FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == userId);
+                var order = await _context.Orders.Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem)
+                    .FirstOrDefaultAsync(o => o.Id == orderId &&
+                        (o.UserId == userId || o.OrderRequests.Any(r => r.UserId == userId)));
                 if (order == null) return ApiResponseHelper.ErrorResponse<OrderDto>("订单不存在");
 
                 if (order.Status != OrderStatus.Paid && order.Status != OrderStatus.Served && order.Status != "Completed")
@@ -434,9 +520,15 @@ namespace EasyOrderBackend.Services
             }
         }
 
+        private async Task<Order?> LoadOrderAsync(int id) => await _context.Orders
+            .Include(o => o.User)
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.MenuItem)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
         public async Task<ApiResponse<List<SalesStatDto>>> GetSalesStatsAsync(string period)
         {
-            var query = _context.Orders.Where(o => o.Status == OrderStatus.Paid || o.Status == OrderStatus.Served); // Considered 'sold'
+            var query = _context.Orders.Where(o => o.Status == OrderStatus.Paid || o.Status == OrderStatus.Completed);
             
             // Period: "week", "month", "year"
             DateTime startDate = DateTime.UtcNow;

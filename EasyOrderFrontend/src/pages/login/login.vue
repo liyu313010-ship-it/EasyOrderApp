@@ -31,9 +31,6 @@
         </view>
       </view>
 
-      <view class="tips-section">
-        <text class="tips-text">测试账号: admin / 123456</text>
-      </view>
     </view>
   </view>
 </template>

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.19.5
+          cache: npm
+          cache-dependency-path: EasyOrderFrontend/package-lock.json
+
+      - name: Backend tests
+        run: dotnet test EasyOrderBackend.Tests/EasyOrderBackend.Tests.csproj --configuration Release
+
+      - name: Install frontend dependencies
+        working-directory: EasyOrderFrontend
+        run: npm ci
+
+      - name: Frontend typecheck and builds
+        working-directory: EasyOrderFrontend
+        run: npm run check

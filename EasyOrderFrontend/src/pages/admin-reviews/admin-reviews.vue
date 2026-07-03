@@ -42,7 +42,7 @@ const reviews = ref<Review[]>([])
 
 const guardAdmin = () => {
   userStore.initFromStorage()
-  if (!userStore.isLoggedIn || userStore.username !== 'admin') {
+  if (!userStore.isLoggedIn || userStore.role !== 'Admin') {
     uni.showToast({ title: '无权限，请用 admin 登录', icon: 'none' })
     setTimeout(() => uni.navigateBack(), 1200)
     return false

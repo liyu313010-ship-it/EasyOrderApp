@@ -14,10 +14,11 @@ namespace EasyOrderBackend.Controllers
         private readonly IUserService _service = service;
 
         [HttpGet]
-        public async Task<ActionResult<ApiResponse<List<UserDto>>>> GetAll()
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<PagedResult<UserDto>>>> GetAll(
+            [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
-            if (!User.IsInRole("Admin")) return Forbid();
-            var result = await _service.GetAllUsersAsync();
+            var result = await _service.GetAllUsersAsync(page, pageSize);
             return Ok(result);
         }
 
@@ -31,19 +32,19 @@ namespace EasyOrderBackend.Controllers
         }
 
         [HttpPut("{id}/status")]
+        [Authorize(Roles = "Admin")]
         public async Task<ActionResult<ApiResponse<bool>>> UpdateStatus(int id, [FromBody] UpdateUserStatusDto dto)
         {
-            if (!User.IsInRole("Admin")) return Forbid();
             var result = await _service.UpdateUserStatusAsync(id, dto.IsActive);
             if (!result.Success) return NotFound(result);
             return Ok(result);
         }
 
         [HttpPost("{id}/reset-password")]
-        public async Task<ActionResult<ApiResponse<bool>>> ResetPassword(int id)
+        [Authorize(Roles = "Admin")]
+        public async Task<ActionResult<ApiResponse<ResetPasswordResultDto>>> ResetPassword(int id)
         {
-            if (!User.IsInRole("Admin")) return Forbid();
-            var result = await _service.ResetPasswordToDefaultAsync(id);
+            var result = await _service.ResetPasswordAsync(id);
             if (!result.Success) return BadRequest(result);
             return Ok(result);
         }

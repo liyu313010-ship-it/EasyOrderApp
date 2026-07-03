@@ -36,6 +36,15 @@ coverage/
 .env
 .env.local
 .env.*.local
+.env
+EasyOrderBackend/appsettings.Development.json
+
+# 本地微信开发者工具配置
+project.private.config.json
+
+# 运行期上传文件（保留目录占位文件）
+EasyOrderBackend/wwwroot/uploads/*
+!EasyOrderBackend/wwwroot/uploads/.gitkeep
 
 # 临时文件
 *.tmp

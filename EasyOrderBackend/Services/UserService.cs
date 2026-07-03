@@ -2,25 +2,32 @@ using Microsoft.EntityFrameworkCore;
 using EasyOrderBackend.Data;
 using EasyOrderBackend.DTOs;
 using EasyOrderBackend.Models;
+using System.Security.Cryptography;
 
 namespace EasyOrderBackend.Services
 {
     public interface IUserService
     {
-        Task<ApiResponse<List<UserDto>>> GetAllUsersAsync();
+        Task<ApiResponse<PagedResult<UserDto>>> GetAllUsersAsync(int page, int pageSize);
         Task<ApiResponse<UserDto>> GetUserByIdAsync(int id);
         Task<ApiResponse<bool>> UpdateUserStatusAsync(int id, bool isActive);
         Task<ApiResponse<UserDto>> UpdateProfileAsync(int userId, UpdateProfileDto dto);
-        Task<ApiResponse<bool>> ResetPasswordToDefaultAsync(int id);
+        Task<ApiResponse<ResetPasswordResultDto>> ResetPasswordAsync(int id);
     }
 
     public class UserService(EasyOrderDbContext context) : IUserService
     {
         private readonly EasyOrderDbContext _context = context;
 
-        public async Task<ApiResponse<List<UserDto>>> GetAllUsersAsync()
+        public async Task<ApiResponse<PagedResult<UserDto>>> GetAllUsersAsync(int page, int pageSize)
         {
-            var users = await _context.Users
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            var query = _context.Users.AsNoTracking().OrderByDescending(u => u.CreatedAt);
+            var total = await query.CountAsync();
+            var users = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
                 .Select(u => new UserDto
                 {
                     Id = u.Id,
@@ -34,7 +41,13 @@ namespace EasyOrderBackend.Services
                 })
                 .ToListAsync();
 
-            return ApiResponseHelper.SuccessResponse(users);
+            return ApiResponseHelper.SuccessResponse(new PagedResult<UserDto>
+            {
+                Items = users,
+                Total = total,
+                Page = page,
+                PageSize = pageSize
+            });
         }
 
         public async Task<ApiResponse<UserDto>> GetUserByIdAsync(int id)
@@ -59,6 +72,8 @@ namespace EasyOrderBackend.Services
         {
             var user = await _context.Users.FindAsync(id);
             if (user == null) return ApiResponseHelper.ErrorResponse<bool>("用户不存在");
+            if (user.Role == "Admin" && !isActive)
+                return ApiResponseHelper.ErrorResponse<bool>("不允许禁用管理员账户");
 
             user.IsActive = isActive;
             await _context.SaveChangesAsync();
@@ -91,20 +106,24 @@ namespace EasyOrderBackend.Services
             return ApiResponseHelper.SuccessResponse(userDto, "个人资料已更新");
         }
 
-        public async Task<ApiResponse<bool>> ResetPasswordToDefaultAsync(int id)
+        public async Task<ApiResponse<ResetPasswordResultDto>> ResetPasswordAsync(int id)
         {
             var user = await _context.Users.FindAsync(id);
-            if (user == null) return ApiResponseHelper.ErrorResponse<bool>("用户不存在");
-            if (string.Equals(user.Username, "admin", StringComparison.OrdinalIgnoreCase))
+            if (user == null) return ApiResponseHelper.ErrorResponse<ResetPasswordResultDto>("用户不存在");
+            if (user.Role == "Admin")
             {
-                return ApiResponseHelper.ErrorResponse<bool>("不允许重置管理员密码");
+                return ApiResponseHelper.ErrorResponse<ResetPasswordResultDto>("不允许通过此接口重置管理员密码");
             }
 
-            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456");
+            var temporaryPassword = RandomNumberGenerator.GetString(
+                "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@$%", 14);
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(temporaryPassword);
             user.UpdatedAt = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
-            return ApiResponseHelper.SuccessResponse(true, "密码已重置为 123456");
+            return ApiResponseHelper.SuccessResponse(
+                new ResetPasswordResultDto { TemporaryPassword = temporaryPassword },
+                "临时密码已生成，请安全地交给用户");
         }
     }
 }

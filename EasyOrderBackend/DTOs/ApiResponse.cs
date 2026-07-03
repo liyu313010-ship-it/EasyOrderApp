@@ -8,6 +8,15 @@ namespace EasyOrderBackend.DTOs
         public List<string> Errors { get; set; } = new List<string>();
     }
 
+    public class PagedResult<T>
+    {
+        public List<T> Items { get; set; } = [];
+        public int Total { get; set; }
+        public int Page { get; set; }
+        public int PageSize { get; set; }
+        public int TotalPages => PageSize == 0 ? 0 : (int)Math.Ceiling((double)Total / PageSize);
+    }
+
     public static class ApiResponseHelper
     {
         public static ApiResponse<T> SuccessResponse<T>(T data, string message = "操作成功")

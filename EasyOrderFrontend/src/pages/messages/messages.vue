@@ -178,7 +178,7 @@ const userStore = useUserStore()
 userStore.initFromStorage()
 
 const myAvatarUrl = computed(() => userStore.avatarUrl)
-const isAdmin = computed(() => userStore.isLoggedIn && userStore.username === 'admin')
+const isAdmin = computed(() => userStore.isLoggedIn && userStore.role === 'Admin')
 
 const activeTab = ref<'system' | 'chat' | 'systemSend'>('system')
 const sysList = ref<MessageItem[]>([])

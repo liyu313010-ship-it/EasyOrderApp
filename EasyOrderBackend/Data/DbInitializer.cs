@@ -1,472 +1,130 @@
-using Microsoft.EntityFrameworkCore;
-using System.Data;
-using EasyOrderBackend.Data;
 using EasyOrderBackend.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace EasyOrderBackend.Data
+namespace EasyOrderBackend.Data;
+
+public static class DbInitializer
 {
-    public class DbInitializer
+    public static void Initialize(EasyOrderDbContext context, IConfiguration configuration)
     {
-        public static void Initialize(EasyOrderDbContext context)
+        context.Database.Migrate();
+        SeedMenuIfNeeded(context);
+        SeedCouponsIfNeeded(context);
+        SeedAdminIfConfigured(context, configuration);
+    }
+
+    private static void SeedMenuIfNeeded(EasyOrderDbContext context)
+    {
+        if (context.Categories.Any()) return;
+
+        var categories = new[]
         {
-            context.Database.EnsureCreated();
-            EnsureExtraTables(context);
-            SeedCouponsIfNeeded(context);
+            new Category { Name = "热销推荐", Description = "最受欢迎的菜品", Icon = "🔥", SortOrder = 1, IsActive = true },
+            new Category { Name = "主食", Description = "美味主食", Icon = "🍚", SortOrder = 2, IsActive = true },
+            new Category { Name = "小吃", Description = "精致小吃", Icon = "🍢", SortOrder = 3, IsActive = true },
+            new Category { Name = "饮品", Description = "清爽饮品", Icon = "🥤", SortOrder = 4, IsActive = true },
+            new Category { Name = "甜品", Description = "美味甜品", Icon = "🍰", SortOrder = 5, IsActive = true },
+            new Category { Name = "时蔬汤煲", Description = "当季蔬菜与暖胃煲仔", Icon = "🥬", SortOrder = 3, IsActive = true }
+        };
+        context.Categories.AddRange(categories);
+        context.SaveChanges();
 
-            if (context.Categories.Any())
+        var items = new (string Name, string Description, decimal Price, int Category, bool Recommended, bool Spicy)[]
+        {
+            ("招牌红烧肉", "精选五花肉，慢火炖煮，肥而不腻", 68m, 0, true, false),
+            ("麻辣香锅", "多种食材搭配，麻辣鲜香", 58m, 0, true, true),
+            ("宫保鸡丁", "鸡肉嫩滑，花生香脆", 48m, 0, true, true),
+            ("扬州炒饭", "粒粒分明，配料丰富", 32m, 1, false, false),
+            ("牛肉面", "手工拉面，汤底浓郁", 38m, 1, false, false),
+            ("炸鸡翅", "外酥里嫩，香辣可口", 28m, 2, false, true),
+            ("薯条", "金黄酥脆", 18m, 2, false, false),
+            ("珍珠奶茶", "香浓奶茶，Q弹珍珠", 22m, 3, true, false),
+            ("冰柠檬茶", "清爽解腻", 18m, 3, false, false),
+            ("草莓蛋糕", "新鲜草莓，松软蛋糕", 35m, 4, true, false),
+            ("巧克力慕斯", "浓郁巧克力，入口即化", 38m, 4, false, false),
+            ("黑椒牛肉粒", "嫩煎牛肉粒搭配彩椒，黑胡椒辛香浓郁", 66m, 0, true, false),
+            ("蒜蓉粉丝虾", "鲜虾铺陈粉丝，蒜香入味，鲜甜弹嫩", 72m, 0, true, false),
+            ("金汤酸菜鱼", "鱼片滑嫩，金汤酸香开胃，可选微辣或中辣", 78m, 0, true, true),
+            ("荷塘小炒", "莲藕、荷兰豆与木耳清脆爽口，低油现炒", 32m, 5, true, false),
+            ("菌菇豆腐煲", "多种菌菇与煎豆腐慢煨，鲜香暖胃", 42m, 5, true, false),
+            ("桂花冰豆花", "手作嫩豆花淋桂花蜜，清甜顺滑", 18m, 4, true, false),
+            ("青提柠檬茶", "鲜青提与柠檬冷泡，果香清爽解腻", 24m, 3, true, false),
+            ("芋泥麻薯卷", "绵密芋泥包裹软糯麻薯，甜而不腻", 28m, 4, true, false)
+        };
+
+        var generatedImages = new Dictionary<string, string>
+        {
+            ["招牌红烧肉"] = "/uploads/menu/braised-pork.jpg",
+            ["麻辣香锅"] = "/uploads/menu/mala-hotpot.jpg",
+            ["宫保鸡丁"] = "/uploads/menu/kung-pao-chicken.jpg",
+            ["扬州炒饭"] = "/uploads/menu/yangzhou-fried-rice.jpg",
+            ["牛肉面"] = "/uploads/menu/beef-noodles.jpg",
+            ["炸鸡翅"] = "/uploads/menu/fried-chicken-wings.jpg",
+            ["薯条"] = "/uploads/menu/french-fries.jpg",
+            ["珍珠奶茶"] = "/uploads/menu/bubble-milk-tea.jpg",
+            ["冰柠檬茶"] = "/uploads/menu/iced-lemon-tea.jpg",
+            ["草莓蛋糕"] = "/uploads/menu/strawberry-cake.jpg",
+            ["巧克力慕斯"] = "/uploads/menu/chocolate-mousse.jpg",
+            ["黑椒牛肉粒"] = "/uploads/menu/black-pepper-beef.jpg",
+            ["蒜蓉粉丝虾"] = "/uploads/menu/garlic-vermicelli-shrimp.jpg",
+            ["金汤酸菜鱼"] = "/uploads/menu/golden-sauerkraut-fish.jpg",
+            ["荷塘小炒"] = "/uploads/menu/lotus-vegetable-stirfry.jpg",
+            ["菌菇豆腐煲"] = "/uploads/menu/mushroom-tofu-pot.jpg",
+            ["桂花冰豆花"] = "/uploads/menu/osmanthus-tofu-pudding.jpg",
+            ["青提柠檬茶"] = "/uploads/menu/grape-lemon-tea.jpg",
+            ["芋泥麻薯卷"] = "/uploads/menu/taro-mochi-roll.jpg"
+        };
+
+        context.MenuItems.AddRange(items.Select((item, index) => new MenuItem
+        {
+            Name = item.Name,
+            Description = item.Description,
+            ImageUrl = generatedImages.GetValueOrDefault(item.Name, $"/static/menu/{index + 1}.jpg"),
+            Price = item.Price,
+            CategoryId = categories[item.Category].Id,
+            IsAvailable = true,
+            IsRecommended = item.Recommended,
+            IsSpicy = item.Spicy,
+            SortOrder = index + 1
+        }));
+        context.SaveChanges();
+    }
+
+    private static void SeedCouponsIfNeeded(EasyOrderDbContext context)
+    {
+        if (context.Coupons.Any()) return;
+        context.Coupons.AddRange(
+            new Coupon { Title = "新客立减", Amount = 5m, MinSpend = 0m, ExpireDays = 30, ExpireAt = DateTime.UtcNow.AddYears(1) },
+            new Coupon { Title = "满减券", Amount = 10m, MinSpend = 50m, ExpireDays = 30, ExpireAt = DateTime.UtcNow.AddYears(1) });
+        context.SaveChanges();
+    }
+
+    private static void SeedAdminIfConfigured(EasyOrderDbContext context, IConfiguration configuration)
+    {
+        var username = configuration["Seed:AdminUsername"]?.Trim();
+        var password = configuration["Seed:AdminPassword"];
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password)) return;
+        if (password.Length < 12)
+            throw new InvalidOperationException("Seed:AdminPassword 至少需要 12 个字符");
+
+        var existing = context.Users.FirstOrDefault(u => u.Username == username);
+        if (existing != null)
+        {
+            if (existing.Role != "Admin")
             {
-                var itemsToFix = context.MenuItems
-                    .Where(m => m.ImageUrl.Contains("unsplash.com") || m.ImageUrl.Contains("images.unsplash.com") || m.ImageUrl.Contains("picsum.photos") || m.ImageUrl.Contains("example.com"))
-                    .ToList();
-
-                if (itemsToFix.Count > 0)
-                {
-                    for (var i = 0; i < itemsToFix.Count; i++)
-                    {
-                        itemsToFix[i].ImageUrl = "";
-                    }
-                    context.SaveChanges();
-                }
-
-                return;
+                existing.Role = "Admin";
+                context.SaveChanges();
             }
-
-            var categories = new List<Category>
-            {
-                new()
-                {
-                    Name = "热销推荐",
-                    Description = "最受欢迎的菜品",
-                    Icon = "🔥",
-                    SortOrder = 1,
-                    IsActive = true
-                },
-                new()
-                {
-                    Name = "主食",
-                    Description = "美味主食",
-                    Icon = "🍚",
-                    SortOrder = 2,
-                    IsActive = true
-                },
-                new()
-                {
-                    Name = "小吃",
-                    Description = "精致小吃",
-                    Icon = "🍢",
-                    SortOrder = 3,
-                    IsActive = true
-                },
-                new()
-                {
-                    Name = "饮品",
-                    Description = "清爽饮品",
-                    Icon = "🥤",
-                    SortOrder = 4,
-                    IsActive = true
-                },
-                new()
-                {
-                    Name = "甜品",
-                    Description = "美味甜品",
-                    Icon = "🍰",
-                    SortOrder = 5,
-                    IsActive = true
-                }
-            };
-
-            context.Categories.AddRange(categories);
-            context.SaveChanges();
-
-            var menuItems = new List<MenuItem>
-            {
-                new()
-                {
-                    Name = "招牌红烧肉",
-                    Description = "精选五花肉，慢火炖煮，肥而不腻，入口即化",
-                    ImageUrl = "",
-                    Price = 68,
-                    CategoryId = 1,
-                    IsAvailable = true,
-                    IsRecommended = true,
-                    IsSpicy = false,
-                    SortOrder = 1
-                },
-                new()
-                {
-                    Name = "麻辣香锅",
-                    Description = "多种食材搭配，麻辣鲜香，回味无穷",
-                    ImageUrl = "",
-                    Price = 58,
-                    CategoryId = 1,
-                    IsAvailable = true,
-                    IsRecommended = true,
-                    IsSpicy = true,
-                    SortOrder = 2
-                },
-                new()
-                {
-                    Name = "宫保鸡丁",
-                    Description = "经典川菜，鸡肉嫩滑，花生香脆，酸甜微辣",
-                    ImageUrl = "",
-                    Price = 48,
-                    CategoryId = 1,
-                    IsAvailable = true,
-                    IsRecommended = true,
-                    IsSpicy = true,
-                    SortOrder = 3
-                },
-                new()
-                {
-                    Name = "扬州炒饭",
-                    Description = "粒粒分明，配料丰富，香味扑鼻",
-                    ImageUrl = "",
-                    Price = 32,
-                    CategoryId = 2,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = false,
-                    SortOrder = 1
-                },
-                new()
-                {
-                    Name = "牛肉面",
-                    Description = "手工拉面，牛肉鲜嫩，汤底浓郁",
-                    ImageUrl = "",
-                    Price = 38,
-                    CategoryId = 2,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = false,
-                    SortOrder = 2
-                },
-                new()
-                {
-                    Name = "炸鸡翅",
-                    Description = "外酥里嫩，香辣可口",
-                    ImageUrl = "",
-                    Price = 28,
-                    CategoryId = 3,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = true,
-                    SortOrder = 1
-                },
-                new()
-                {
-                    Name = "薯条",
-                    Description = "金黄酥脆，外焦里嫩",
-                    ImageUrl = "",
-                    Price = 18,
-                    CategoryId = 3,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = false,
-                    SortOrder = 2
-                },
-                new()
-                {
-                    Name = "珍珠奶茶",
-                    Description = "香浓奶茶，Q弹珍珠，甜蜜享受",
-                    ImageUrl = "",
-                    Price = 22,
-                    CategoryId = 4,
-                    IsAvailable = true,
-                    IsRecommended = true,
-                    IsSpicy = false,
-                    SortOrder = 1
-                },
-                new()
-                {
-                    Name = "冰柠檬茶",
-                    Description = "清爽解腻，夏日必备",
-                    ImageUrl = "",
-                    Price = 18,
-                    CategoryId = 4,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = false,
-                    SortOrder = 2
-                },
-                new()
-                {
-                    Name = "草莓蛋糕",
-                    Description = "新鲜草莓，松软蛋糕，甜蜜滋味",
-                    ImageUrl = "",
-                    Price = 35,
-                    CategoryId = 5,
-                    IsAvailable = true,
-                    IsRecommended = true,
-                    IsSpicy = false,
-                    SortOrder = 1
-                },
-                new()
-                {
-                    Name = "巧克力慕斯",
-                    Description = "浓郁巧克力，入口即化",
-                    ImageUrl = "",
-                    Price = 38,
-                    CategoryId = 5,
-                    IsAvailable = true,
-                    IsRecommended = false,
-                    IsSpicy = false,
-                    SortOrder = 2
-                }
-            };
-
-            context.MenuItems.AddRange(menuItems);
-            context.SaveChanges();
-
-            var user = new User
-            {
-                Username = "admin",
-                PasswordHash = BCrypt.Net.BCrypt.HashPassword("123456"),
-                Email = "admin@easyorder.com",
-                Phone = "13800138000",
-                Role = "Admin",
-                IsActive = true,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            context.Users.Add(user);
-            context.SaveChanges();
+            return;
         }
 
-        private static void EnsureExtraTables(EasyOrderDbContext context)
+        context.Users.Add(new User
         {
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `Coupons` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `Title` varchar(200) NOT NULL,
-  `Amount` decimal(10,2) NOT NULL,
-  `MinSpend` decimal(10,2) NOT NULL,
-  `ExpireAt` datetime(6) NOT NULL,
-  `IsActive` tinyint(1) NOT NULL DEFAULT 1,
-  `CreatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`)
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `InvoiceProfiles` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `Title` varchar(200) NOT NULL,
-  `TaxNo` varchar(100) NOT NULL,
-  `Email` varchar(200) NOT NULL,
-  `CreatedAt` datetime(6) NOT NULL,
-  `UpdatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  UNIQUE INDEX `UX_InvoiceProfiles_UserId` (`UserId`),
-  CONSTRAINT `FK_InvoiceProfiles_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `Addresses` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `Name` varchar(100) NOT NULL,
-  `Phone` varchar(50) NOT NULL,
-  `Detail` varchar(500) NOT NULL,
-  `IsDefault` tinyint(1) NOT NULL DEFAULT 0,
-  `CreatedAt` datetime(6) NOT NULL,
-  `UpdatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  INDEX `IX_Addresses_UserId` (`UserId`),
-  CONSTRAINT `FK_Addresses_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `Messages` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `Title` varchar(200) NOT NULL,
-  `Body` varchar(2000) NOT NULL,
-  `Category` varchar(20) NOT NULL DEFAULT 'System',
-  `PeerUserId` int NULL,
-  `SenderRole` varchar(10) NOT NULL DEFAULT '',
-  `IsRead` tinyint(1) NOT NULL DEFAULT 0,
-  `CreatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  INDEX `IX_Messages_UserId_IsRead_CreatedAt` (`UserId`, `IsRead`, `CreatedAt`),
-  CONSTRAINT `FK_Messages_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `ChatMessages` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `SenderRole` varchar(10) NOT NULL DEFAULT 'User',
-  `Content` varchar(2000) NOT NULL,
-  `IsReadByUser` tinyint(1) NOT NULL DEFAULT 0,
-  `IsReadByAdmin` tinyint(1) NOT NULL DEFAULT 0,
-  `CreatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  INDEX `IX_ChatMessages_UserId_CreatedAt` (`UserId`, `CreatedAt`),
-  INDEX `IX_ChatMessages_UserId_IsReadByAdmin_CreatedAt` (`UserId`, `IsReadByAdmin`, `CreatedAt`),
-  INDEX `IX_ChatMessages_UserId_IsReadByUser_CreatedAt` (`UserId`, `IsReadByUser`, `CreatedAt`),
-  CONSTRAINT `FK_ChatMessages_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `TableQrCodes` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `TableNumber` varchar(50) NOT NULL,
-  `QrContent` varchar(500) NOT NULL,
-  `CreatedAt` datetime(6) NOT NULL,
-  `UpdatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  UNIQUE INDEX `UX_TableQrCodes_TableNumber` (`TableNumber`)
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `UserCoupons` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `CouponId` int NOT NULL,
-  `IsUsed` tinyint(1) NOT NULL DEFAULT 0,
-  `UsedAt` datetime(6) NULL,
-  `CreatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  UNIQUE INDEX `UX_UserCoupons_UserId_CouponId` (`UserId`, `CouponId`),
-  INDEX `IX_UserCoupons_CouponId` (`CouponId`),
-  CONSTRAINT `FK_UserCoupons_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE,
-  CONSTRAINT `FK_UserCoupons_Coupons_CouponId` FOREIGN KEY (`CouponId`) REFERENCES `Coupons` (`Id`) ON DELETE CASCADE
-) CHARACTER SET utf8mb4;");
-
-            context.Database.ExecuteSqlRaw(@"
-CREATE TABLE IF NOT EXISTS `Reviews` (
-  `Id` int NOT NULL AUTO_INCREMENT,
-  `UserId` int NOT NULL,
-  `Username` varchar(50) NOT NULL DEFAULT '',
-  `MenuItemId` int NOT NULL,
-  `OrderId` int NOT NULL,
-  `Rating` int NOT NULL,
-  `Comment` varchar(1000) NULL,
-  `CreatedAt` datetime(6) NOT NULL,
-  PRIMARY KEY (`Id`),
-  INDEX `IX_Reviews_UserId` (`UserId`),
-  INDEX `IX_Reviews_MenuItemId` (`MenuItemId`),
-  INDEX `IX_Reviews_OrderId` (`OrderId`),
-  CONSTRAINT `FK_Reviews_Users_UserId` FOREIGN KEY (`UserId`) REFERENCES `Users` (`Id`) ON DELETE CASCADE,
-  CONSTRAINT `FK_Reviews_MenuItems_MenuItemId` FOREIGN KEY (`MenuItemId`) REFERENCES `MenuItems` (`Id`) ON DELETE RESTRICT,
-  CONSTRAINT `FK_Reviews_Orders_OrderId` FOREIGN KEY (`OrderId`) REFERENCES `Orders` (`Id`) ON DELETE RESTRICT
-) CHARACTER SET utf8mb4;");
-
-            EnsureColumn(context, "MenuItems", "SpiceOptions", "varchar(200) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "OrderItems", "SpiceLevel", "varchar(50) NOT NULL DEFAULT ''");
-            
-            EnsureColumn(context, "Orders", "PeopleCount", "int NOT NULL DEFAULT 1");
-            EnsureColumn(context, "Orders", "AppliedUserCouponId", "int NULL");
-            EnsureColumn(context, "Orders", "AppliedCouponTitle", "varchar(200) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "AddressName", "varchar(100) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "AddressPhone", "varchar(50) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "AddressDetail", "varchar(500) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "InvoiceTitle", "varchar(200) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "InvoiceTaxNo", "varchar(100) NOT NULL DEFAULT ''");
-            EnsureColumn(context, "Orders", "InvoiceEmail", "varchar(200) NOT NULL DEFAULT ''");
-            
-            EnsureColumn(context, "Users", "Role", "varchar(20) NOT NULL DEFAULT 'User'");
-            EnsureColumn(context, "Users", "IsActive", "tinyint(1) NOT NULL DEFAULT 1");
-            
-            TryExec(context, "UPDATE `Users` SET `Role` = 'Admin' WHERE `Username` = 'admin';");
-
-            EnsureColumn(context, "Coupons", "ExpireDays", "int NOT NULL DEFAULT 30");
-            EnsureColumn(context, "Orders", "OrderType", "varchar(20) NOT NULL DEFAULT 'DineIn'");
-            EnsureColumn(context, "Users", "AvatarUrl", "varchar(500) NULL");
-            EnsureColumn(context, "Messages", "Category", "varchar(20) NOT NULL DEFAULT 'System'");
-            EnsureColumn(context, "Messages", "PeerUserId", "int NULL");
-            EnsureColumn(context, "Messages", "SenderRole", "varchar(10) NOT NULL DEFAULT ''");
-            TryExec(context, "UPDATE `Messages` SET `Category` = 'System' WHERE (`Category` IS NULL OR `Category` = '');");
-            EnsureColumn(context, "TableQrCodes", "TableNumber", "varchar(50) NOT NULL");
-            EnsureColumn(context, "TableQrCodes", "QrContent", "varchar(500) NOT NULL");
-            EnsureColumn(context, "TableQrCodes", "CreatedAt", "datetime(6) NOT NULL");
-            EnsureColumn(context, "TableQrCodes", "UpdatedAt", "datetime(6) NOT NULL");
-            EnsureColumn(context, "Orders", "Username", "varchar(50) NOT NULL DEFAULT ''");
-            TryExec(context, "UPDATE `Orders` o JOIN `Users` u ON u.`Id` = o.`UserId` SET o.`Username` = u.`Username` WHERE (o.`Username` IS NULL OR o.`Username` = '');");
-
-            EnsureColumn(context, "Reviews", "Username", "varchar(50) NOT NULL DEFAULT ''");
-            TryExec(context, "UPDATE `Reviews` r JOIN `Users` u ON u.`Id` = r.`UserId` SET r.`Username` = u.`Username` WHERE (r.`Username` IS NULL OR r.`Username` = '');");
-            // Update existing items images to use /static/menu/ path for Miniprogram compatibility
-            var items = context.MenuItems.ToList();
-            foreach (var item in items)
-            {
-                if (item.Name == "招牌红烧肉") item.ImageUrl = "/static/menu/1.jpg";
-                if (item.Name == "麻辣香锅") item.ImageUrl = "/static/menu/2.jpg";
-                if (item.Name == "宫保鸡丁") item.ImageUrl = "/static/menu/3.jpg";
-                if (item.Name == "扬州炒饭") item.ImageUrl = "/static/menu/4.jpg";
-                if (item.Name == "牛肉面") item.ImageUrl = "/static/menu/5.jpg";
-                if (item.Name == "炸鸡翅") item.ImageUrl = "/static/menu/6.jpg";
-                if (item.Name == "薯条") item.ImageUrl = "/static/menu/7.jpg";
-                if (item.Name == "珍珠奶茶") item.ImageUrl = "/static/menu/8.jpg";
-                if (item.Name == "冰柠檬茶") item.ImageUrl = "/static/menu/9.jpg";
-                if (item.Name == "草莓蛋糕") item.ImageUrl = "/static/menu/10.jpg";
-                if (item.Name == "巧克力慕斯") item.ImageUrl = "/static/menu/11.jpg";
-            }
-            if (items.Count != 0) context.SaveChanges();
-        }
-
-        private static void EnsureColumn(EasyOrderDbContext context, string tableName, string columnName, string columnDef)
-        {
-            var connection = context.Database.GetDbConnection();
-            var wasOpen = connection.State == ConnectionState.Open;
-            if (!wasOpen) connection.Open();
-
-            try
-            {
-                using var command = connection.CreateCommand();
-                command.CommandText = $@"
-                    SELECT COUNT(*) 
-                    FROM information_schema.COLUMNS 
-                    WHERE TABLE_SCHEMA = DATABASE() 
-                    AND TABLE_NAME = '{tableName}' 
-                    AND COLUMN_NAME = '{columnName}'";
-                
-                var result = command.ExecuteScalar();
-                var count = Convert.ToInt64(result);
-
-                if (count == 0)
-                {
-                    using var alterCmd = connection.CreateCommand();
-                    alterCmd.CommandText = $"ALTER TABLE `{tableName}` ADD COLUMN `{columnName}` {columnDef};";
-                    alterCmd.ExecuteNonQuery();
-                    Console.WriteLine($"Added column {columnName} to table {tableName}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error checking/adding column {columnName} to table {tableName}: {ex.Message}");
-            }
-            finally
-            {
-                if (!wasOpen) connection.Close();
-            }
-        }
-
-        private static void TryExec(EasyOrderDbContext context, string sql)
-        {
-            try
-            {
-                context.Database.ExecuteSqlRaw(sql);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error executing SQL: {sql}");
-                Console.WriteLine(ex.Message);
-            }
-        }
-
-        private static void SeedCouponsIfNeeded(EasyOrderDbContext context)
-        {
-            if (context.Coupons.Any())
-            {
-                return;
-            }
-
-            context.Coupons.AddRange(
-                new Coupon { Title = "新客立减", Amount = 5m, MinSpend = 0m, ExpireAt = DateTime.UtcNow.AddYears(1), IsActive = true, CreatedAt = DateTime.UtcNow },
-                new Coupon { Title = "满减券", Amount = 10m, MinSpend = 50m, ExpireAt = DateTime.UtcNow.AddYears(1), IsActive = true, CreatedAt = DateTime.UtcNow }
-            );
-            context.SaveChanges();
-        }
+            Username = username,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            Role = "Admin",
+            IsActive = true
+        });
+        context.SaveChanges();
     }
 }

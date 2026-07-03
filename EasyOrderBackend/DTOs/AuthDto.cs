@@ -20,6 +20,7 @@ namespace EasyOrderBackend.DTOs
         public string Username { get; set; } = string.Empty;
         public string? AvatarUrl { get; set; }
         public int UserId { get; set; }
+        public string Role { get; set; } = "User";
     }
 
     public class WeChatLoginDto
@@ -49,5 +50,10 @@ namespace EasyOrderBackend.DTOs
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? AvatarUrl { get; set; }
+    }
+
+    public class ResetPasswordResultDto
+    {
+        public string TemporaryPassword { get; set; } = string.Empty;
     }
 }

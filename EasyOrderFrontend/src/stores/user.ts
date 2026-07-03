@@ -7,6 +7,7 @@ export const useUserStore = defineStore('user', () => {
   const userId = ref<number>(0)
   const username = ref<string>('')
   const avatarUrl = ref<string>('')
+  const role = ref<string>('User')
   const isLoggedIn = ref<boolean>(false)
 
   const login = async (usernameParam: string, password: string) => {
@@ -17,11 +18,13 @@ export const useUserStore = defineStore('user', () => {
         userId.value = response.data.userId
         username.value = response.data.username
         avatarUrl.value = response.data.avatarUrl || ''
+        role.value = response.data.role || 'User'
         isLoggedIn.value = true
         uni.setStorageSync('token', response.data.token)
         uni.setStorageSync('userId', response.data.userId)
         uni.setStorageSync('username', response.data.username)
         uni.setStorageSync('avatarUrl', response.data.avatarUrl || '')
+        uni.setStorageSync('role', role.value)
         return true
       }
       return false
@@ -39,11 +42,13 @@ export const useUserStore = defineStore('user', () => {
         userId.value = response.data.userId
         username.value = response.data.username
         avatarUrl.value = response.data.avatarUrl || ''
+        role.value = response.data.role || 'User'
         isLoggedIn.value = true
         uni.setStorageSync('token', response.data.token)
         uni.setStorageSync('userId', response.data.userId)
         uni.setStorageSync('username', response.data.username)
         uni.setStorageSync('avatarUrl', response.data.avatarUrl || '')
+        uni.setStorageSync('role', role.value)
         return true
       }
       return false
@@ -61,11 +66,13 @@ export const useUserStore = defineStore('user', () => {
         userId.value = response.data.userId
         username.value = response.data.username
         avatarUrl.value = response.data.avatarUrl || ''
+        role.value = response.data.role || 'User'
         isLoggedIn.value = true
         uni.setStorageSync('token', response.data.token)
         uni.setStorageSync('userId', response.data.userId)
         uni.setStorageSync('username', response.data.username)
         uni.setStorageSync('avatarUrl', response.data.avatarUrl || '')
+        uni.setStorageSync('role', role.value)
         return true
       }
       return false
@@ -80,11 +87,13 @@ export const useUserStore = defineStore('user', () => {
     userId.value = 0
     username.value = ''
     avatarUrl.value = ''
+    role.value = 'User'
     isLoggedIn.value = false
     uni.removeStorageSync('token')
     uni.removeStorageSync('userId')
     uni.removeStorageSync('username')
     uni.removeStorageSync('avatarUrl')
+    uni.removeStorageSync('role')
   }
 
   const initFromStorage = () => {
@@ -92,12 +101,15 @@ export const useUserStore = defineStore('user', () => {
     const storedUserId = uni.getStorageSync('userId')
     const storedUsername = uni.getStorageSync('username')
     const storedAvatarUrl = uni.getStorageSync('avatarUrl')
+    const storedRole = uni.getStorageSync('role')
     
     if (storedToken) {
       token.value = storedToken
       userId.value = storedUserId || 0
       username.value = storedUsername || ''
       avatarUrl.value = storedAvatarUrl || ''
+      // 兼容升级前已持久化的管理员会话；下次登录后由后端 Role 覆盖。
+      role.value = storedRole || (storedUsername === 'admin' ? 'Admin' : 'User')
       isLoggedIn.value = true
     }
   }
@@ -114,6 +126,7 @@ export const useUserStore = defineStore('user', () => {
     userId,
     username,
     avatarUrl,
+    role,
     isLoggedIn,
     login,
     register,

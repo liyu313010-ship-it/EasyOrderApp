@@ -144,11 +144,13 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { useUserStore } from '../../stores/user'
 import { addressApi, couponApi, invoiceApi, orderApi, type Address, type InvoiceProfile, type UserCoupon } from '../../api'
+import { newRequestId } from '../../utils/id'
 
 const userStore = useUserStore()
 
 const loading = ref(false)
 const paying = ref(false)
+const settlementIdempotencyKey = ref('')
 type PaymentItem = { name: string; imageUrl: string; unitPrice: number; quantity: number }
 
 const existingOrderId = ref<number>(0)
@@ -325,7 +327,9 @@ const handlePayment = async () => {
       return
     }
 
+    settlementIdempotencyKey.value ||= newRequestId('settle')
     const paymentResponse = await orderApi.settleOrder(orderId, {
+      idempotencyKey: settlementIdempotencyKey.value,
       paymentMethod: selectedPayment.value,
       userCouponId: selectedCouponId.value || undefined,
       addressId: selectedAddressId.value || undefined,

@@ -35,7 +35,7 @@
             class="comment-input" 
             placeholder="写下您的评价..." 
             :value="getComment(item.menuItemId)"
-            @input="(e) => setComment(item.menuItemId, e.detail.value)"
+            @input="(e: any) => setComment(item.menuItemId, e.detail.value)"
           />
         </view>
         

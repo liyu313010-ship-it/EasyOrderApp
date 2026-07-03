@@ -60,7 +60,7 @@
 
       <view class="actions">
         <button class="btn btn-outline" @click="backToOrders">返回订单</button>
-        <button class="btn btn-primary" v-if="order.status==='Submitted'" @click="goToPay">去结算</button>
+      <button class="btn btn-primary" v-if="order.status==='Served'" @click="goToPay">去结算</button>
       </view>
       
       <view class="invoice-card card">

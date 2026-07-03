@@ -10,6 +10,7 @@ namespace EasyOrderBackend.Data
         public DbSet<MenuItem> MenuItems { get; set; } = null!;
         public DbSet<Order> Orders { get; set; } = null!;
         public DbSet<OrderItem> OrderItems { get; set; } = null!;
+        public DbSet<OrderRequest> OrderRequests { get; set; } = null!;
         public DbSet<Address> Addresses { get; set; } = null!;
         public DbSet<InvoiceProfile> InvoiceProfiles { get; set; } = null!;
         public DbSet<Message> Messages { get; set; } = null!;
@@ -40,6 +41,12 @@ namespace EasyOrderBackend.Data
                 .WithMany(mi => mi.OrderItems)
                 .HasForeignKey(oi => oi.MenuItemId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<OrderRequest>()
+                .HasOne(r => r.Order)
+                .WithMany(o => o.OrderRequests)
+                .HasForeignKey(r => r.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<MenuItem>()
                 .HasOne(mi => mi.Category)
@@ -86,6 +93,29 @@ namespace EasyOrderBackend.Data
             modelBuilder.Entity<Category>()
                 .HasIndex(c => c.Name)
                 .IsUnique();
+
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.Username)
+                .IsUnique();
+
+            modelBuilder.Entity<User>()
+                .HasIndex(u => u.OpenId)
+                .IsUnique();
+
+            modelBuilder.Entity<Order>()
+                .HasIndex(o => o.OrderNumber)
+                .IsUnique();
+
+            modelBuilder.Entity<OrderRequest>()
+                .HasIndex(r => new { r.UserId, r.ClientRequestId })
+                .IsUnique();
+
+            modelBuilder.Entity<Order>()
+                .HasIndex(o => new { o.TableNumber, o.Status });
+
+            modelBuilder.Entity<Order>()
+                .Property(o => o.UpdatedAt)
+                .IsConcurrencyToken();
 
             modelBuilder.Entity<MenuItem>()
                 .HasIndex(mi => new { mi.CategoryId, mi.SortOrder });

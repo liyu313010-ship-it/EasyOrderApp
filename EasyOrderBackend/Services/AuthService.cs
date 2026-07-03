@@ -4,6 +4,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using EasyOrderBackend.Data;
 using EasyOrderBackend.Models;
 using EasyOrderBackend.DTOs;
@@ -17,10 +18,16 @@ namespace EasyOrderBackend.Services
         Task<ApiResponse<AuthResponseDto>> WeChatLoginAsync(WeChatLoginDto dto);
     }
 
-    public class AuthService(EasyOrderDbContext context, IConfiguration configuration) : IAuthService
+    public class AuthService(
+        EasyOrderDbContext context,
+        IConfiguration configuration,
+        IHttpClientFactory httpClientFactory,
+        IWebHostEnvironment environment) : IAuthService
     {
         private readonly EasyOrderDbContext _context = context;
         private readonly IConfiguration _configuration = configuration;
+        private readonly IHttpClientFactory _httpClientFactory = httpClientFactory;
+        private readonly IWebHostEnvironment _environment = environment;
 
         public async Task<ApiResponse<AuthResponseDto>> LoginAsync(LoginDto dto)
         {
@@ -30,6 +37,11 @@ namespace EasyOrderBackend.Services
             if (user == null)
             {
                 return ApiResponseHelper.ErrorResponse<AuthResponseDto>("用户名或密码错误");
+            }
+
+            if (!user.IsActive)
+            {
+                return ApiResponseHelper.ErrorResponse<AuthResponseDto>("账户已被禁用");
             }
 
             if (!VerifyPassword(dto.Password, user.PasswordHash))
@@ -44,7 +56,8 @@ namespace EasyOrderBackend.Services
                 Token = token,
                 Username = user.Username,
                 AvatarUrl = user.AvatarUrl,
-                UserId = user.Id
+                UserId = user.Id,
+                Role = user.Role
             };
 
             return ApiResponseHelper.SuccessResponse(response, "登录成功");
@@ -52,8 +65,12 @@ namespace EasyOrderBackend.Services
 
         public async Task<ApiResponse<AuthResponseDto>> RegisterAsync(RegisterDto dto)
         {
+            var username = dto.Username.Trim();
+            if (string.Equals(username, "admin", StringComparison.OrdinalIgnoreCase))
+                return ApiResponseHelper.ErrorResponse<AuthResponseDto>("该用户名不可注册");
+
             var existingUser = await _context.Users
-                .FirstOrDefaultAsync(u => u.Username == dto.Username);
+                .FirstOrDefaultAsync(u => u.Username == username);
 
             if (existingUser != null)
             {
@@ -62,7 +79,7 @@ namespace EasyOrderBackend.Services
 
             var user = new User
             {
-                Username = dto.Username,
+                Username = username,
                 PasswordHash = HashPassword(dto.Password),
                 Email = dto.Email,
                 Phone = dto.Phone,
@@ -79,7 +96,8 @@ namespace EasyOrderBackend.Services
                 Token = token,
                 Username = user.Username,
                 AvatarUrl = user.AvatarUrl,
-                UserId = user.Id
+                UserId = user.Id,
+                Role = user.Role
             };
 
             return ApiResponseHelper.SuccessResponse(response, "注册成功");
@@ -111,6 +129,11 @@ namespace EasyOrderBackend.Services
                 await _context.SaveChangesAsync();
             }
 
+            else if (!user.IsActive)
+            {
+                return ApiResponseHelper.ErrorResponse<AuthResponseDto>("账户已被禁用");
+            }
+
             var token = GenerateJwtToken(user);
 
             var response = new AuthResponseDto
@@ -118,7 +141,8 @@ namespace EasyOrderBackend.Services
                 Token = token,
                 Username = user.Username,
                 AvatarUrl = user.AvatarUrl,
-                UserId = user.Id
+                UserId = user.Id,
+                Role = user.Role
             };
 
             return ApiResponseHelper.SuccessResponse(response, "微信登录成功");
@@ -147,9 +171,9 @@ namespace EasyOrderBackend.Services
                 new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
-            if (string.Equals(user.Username, "admin", StringComparison.OrdinalIgnoreCase))
+            if (!string.IsNullOrWhiteSpace(user.Role))
             {
-                claims.Add(new Claim(ClaimTypes.Role, "Admin"));
+                claims.Add(new Claim(ClaimTypes.Role, user.Role));
             }
 
             var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey ?? ""));
@@ -176,16 +200,37 @@ namespace EasyOrderBackend.Services
             return BCrypt.Net.BCrypt.Verify(password, hash);
         }
 
-        private static Task<string?> GetWeChatOpenIdAsync(string code)
+        private async Task<string?> GetWeChatOpenIdAsync(string code)
         {
             if (string.IsNullOrWhiteSpace(code))
             {
-                return Task.FromResult<string?>(null);
+                return null;
             }
 
-            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(code));
-            var hash = Convert.ToHexString(bytes).ToLowerInvariant();
-            return Task.FromResult<string?>($"wx_openid_{hash[..16]}");
+            // 微信开发者工具在“游客模式”下只会返回 mock code，无法调用微信服务端换取 openid。
+            // 仅在 Development 环境接受该 code，生成稳定的本地 openid；生产环境始终走微信官方接口。
+            if (_environment.IsDevelopment() && code.Contains("mock", StringComparison.OrdinalIgnoreCase))
+            {
+                var digest = SHA256.HashData(Encoding.UTF8.GetBytes(code.Trim()));
+                return $"dev_{Convert.ToHexString(digest)[..24].ToLowerInvariant()}";
+            }
+
+            var appId = _configuration["WeChat:AppId"];
+            var appSecret = _configuration["WeChat:AppSecret"];
+            if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(appSecret))
+                return null;
+
+            var client = _httpClientFactory.CreateClient("WeChat");
+            var path = $"/sns/jscode2session?appid={Uri.EscapeDataString(appId)}" +
+                       $"&secret={Uri.EscapeDataString(appSecret)}" +
+                       $"&js_code={Uri.EscapeDataString(code)}&grant_type=authorization_code";
+            using var response = await client.GetAsync(path);
+            if (!response.IsSuccessStatusCode) return null;
+
+            using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            return document.RootElement.TryGetProperty("openid", out var openId)
+                ? openId.GetString()
+                : null;
         }
     }
 }

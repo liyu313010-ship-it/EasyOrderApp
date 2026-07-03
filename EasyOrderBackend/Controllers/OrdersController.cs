@@ -19,13 +19,14 @@ namespace EasyOrderBackend.Controllers
 
         [HttpGet]
         [Authorize]
-        public async Task<ActionResult<ApiResponse<List<OrderDto>>>> GetAllOrders()
+        public async Task<ActionResult<ApiResponse<PagedResult<OrderDto>>>> GetAllOrders(
+            [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
         {
             if (!User.IsInRole("Admin"))
             {
                 return Forbid();
             }
-            var result = await _orderService.GetAllOrdersAsync();
+            var result = await _orderService.GetAllOrdersAsync(page, pageSize);
             return Ok(result);
         }
 
@@ -58,7 +59,8 @@ namespace EasyOrderBackend.Controllers
             {
                 return NotFound(result);
             }
-            if (result.Data != null && result.Data.UserId != GetUserId() && !User.IsInRole("Admin"))
+            if (result.Data != null && !User.IsInRole("Admin") &&
+                !await _orderService.UserCanAccessOrderAsync(GetUserId(), id))
             {
                 return NotFound(result);
             }

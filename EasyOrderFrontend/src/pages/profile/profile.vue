@@ -20,7 +20,7 @@
         <navigator url="/pages/admin-users/admin-users" class="menu-item">
           <text>用户管理</text>
         </navigator>
-        <navigator url="/pages/admin/admin?tab=category" class="menu-item">
+        <navigator url="/pages/admin/admin" class="menu-item">
           <text>后台管理</text>
         </navigator>
         <navigator url="/pages/admin-coupons/admin-coupons" class="menu-item">
@@ -90,7 +90,7 @@ userStore.initFromStorage()
 const username = computed(() => userStore.username)
 const avatarUrl = computed(() => userStore.avatarUrl)
 const isLoggedIn = computed(() => userStore.isLoggedIn)
-const isAdmin = computed(() => userStore.isLoggedIn && userStore.username === 'admin')
+const isAdmin = computed(() => userStore.isLoggedIn && userStore.role === 'Admin')
 const tableNumber = computed(() => cartStore.tableNumber)
 
 const unreadSystem = ref(0)

@@ -77,6 +77,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { useCartStore } from '../../stores/cart'
 import { useUserStore } from '../../stores/user'
 import { orderApi, addressApi, type CartItem, type Address } from '../../api'
+import { newRequestId } from '../../utils/id'
 
 const cartStore = useCartStore()
 const userStore = useUserStore()
@@ -85,6 +86,7 @@ const cartItems = ref<CartItem[]>([])
 const tableNumber = ref('')
 const remark = ref('')
 const submitting = ref(false)
+const clientRequestId = ref('')
 const peopleCount = ref<number>(1)
 
 // Order Type
@@ -183,8 +185,9 @@ const goToPay = async () => {
       return
     }
 
+    clientRequestId.value ||= newRequestId('order')
     const orderResponse = await orderApi.createOrder({
-      userId: userStore.userId,
+      clientRequestId: clientRequestId.value,
       orderItems: cartSnapshot.map((item: CartItem) => ({
         menuItemId: item.menuItem.id,
         quantity: item.quantity,
@@ -203,6 +206,7 @@ const goToPay = async () => {
     }
 
     cartStore.clearCart()
+    clientRequestId.value = ''
     uni.showToast({ title: '已提交订单', icon: 'success' })
     setTimeout(() => uni.switchTab({ url: '/pages/order/order' }), 600)
   } catch {

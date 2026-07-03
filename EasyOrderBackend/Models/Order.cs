@@ -72,6 +72,9 @@ namespace EasyOrderBackend.Models
         [MaxLength(50)]
         public string PaymentMethod { get; set; } = string.Empty;
 
+        [MaxLength(64)]
+        public string SettlementIdempotencyKey { get; set; } = string.Empty;
+
         public DateTime? PaidAt { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
@@ -79,5 +82,7 @@ namespace EasyOrderBackend.Models
         public DateTime? UpdatedAt { get; set; }
 
         public ICollection<OrderItem> OrderItems { get; set; } = [];
+
+        public ICollection<OrderRequest> OrderRequests { get; set; } = [];
     }
 }

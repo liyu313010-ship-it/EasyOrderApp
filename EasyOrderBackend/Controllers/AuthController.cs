@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Mvc;
 using EasyOrderBackend.DTOs;
 using EasyOrderBackend.Services;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EasyOrderBackend.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [EnableRateLimiting("auth")]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;

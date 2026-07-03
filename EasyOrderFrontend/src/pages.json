@@ -4,9 +4,34 @@
       "path": "pages/index/index",
       "style": {
         "navigationBarTitleText": "易点餐",
-        "navigationBarBackgroundColor": "#FF6B35",
-        "navigationBarTextStyle": "white",
+        "navigationStyle": "custom",
+        "navigationBarBackgroundColor": "#FFF8EE",
+        "navigationBarTextStyle": "black",
         "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/smart-order/smart-order",
+      "style": {
+        "navigationBarTitleText": "一句话点餐",
+        "navigationBarBackgroundColor": "#FFF8EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/taste-passport/taste-passport",
+      "style": {
+        "navigationBarTitleText": "口味护照",
+        "navigationBarBackgroundColor": "#FFF8EE",
+        "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/table-co-create/table-co-create",
+      "style": {
+        "navigationBarTitleText": "同桌共创",
+        "navigationBarBackgroundColor": "#EFF9F2",
+        "navigationBarTextStyle": "black"
       }
     },
     {
@@ -57,6 +82,18 @@
         "navigationBarBackgroundColor": "#FF6B35",
         "navigationBarTextStyle": "white"
       }
+    },
+    {
+      "path": "pages/admin-menu/admin-menu",
+      "style": { "navigationBarTitleText": "菜单管理", "navigationBarBackgroundColor": "#FF6B35", "navigationBarTextStyle": "white" }
+    },
+    {
+      "path": "pages/admin-orders/admin-orders",
+      "style": { "navigationBarTitleText": "订单管理", "navigationBarBackgroundColor": "#FF6B35", "navigationBarTextStyle": "white" }
+    },
+    {
+      "path": "pages/admin-tables/admin-tables",
+      "style": { "navigationBarTitleText": "桌码管理", "navigationBarBackgroundColor": "#FF6B35", "navigationBarTextStyle": "white" }
     },
     {
       "path": "pages/admin-users/admin-users",

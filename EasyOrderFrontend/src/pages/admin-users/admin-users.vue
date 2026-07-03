@@ -31,6 +31,11 @@
               </button>
             </view>
           </view>
+          <view class="pager">
+            <button class="btn btn-sm" :disabled="page <= 1" @tap="loadUsers(page - 1)">上一页</button>
+            <text>{{ page }} / {{ totalPages || 1 }}</text>
+            <button class="btn btn-sm" :disabled="page >= totalPages" @tap="loadUsers(page + 1)">下一页</button>
+          </view>
         </view>
       </view>
     </view>
@@ -46,10 +51,12 @@ import { userApi, type User } from '../../api'
 const userStore = useUserStore()
 const users = ref<User[]>([])
 const loading = ref(false)
+const page = ref(1)
+const totalPages = ref(1)
 
 const guardAdmin = () => {
   userStore.initFromStorage()
-  if (!userStore.isLoggedIn || userStore.username !== 'admin') {
+  if (!userStore.isLoggedIn || userStore.role !== 'Admin') {
     uni.showToast({ title: '无权限，请用 admin 登录', icon: 'none' })
     setTimeout(() => uni.navigateBack(), 1200)
     return false
@@ -64,12 +71,16 @@ const formatTime = (iso: string) => {
   return `${hh}:${mm}`
 }
 
-const loadUsers = async () => {
+const loadUsers = async (targetPage = page.value) => {
   if (!guardAdmin()) return
   loading.value = true
   try {
-    const res = await userApi.getAll()
-    if (res.success && res.data) users.value = res.data
+    const res = await userApi.getAll(targetPage, 20)
+    if (res.success && res.data) {
+      users.value = res.data.items
+      page.value = res.data.page
+      totalPages.value = res.data.totalPages
+    }
   } finally {
     loading.value = false
   }
@@ -93,14 +104,20 @@ const resetPassword = async (u: User) => {
   if (u.role === 'Admin') return uni.showToast({ title: '不允许重置管理员密码', icon: 'none' })
   uni.showModal({
     title: '重置密码',
-    content: `确定要将「${u.username}」密码重置为 123456 吗？`,
+    content: `确定要为「${u.username}」生成一次性临时密码吗？`,
     success: async (res) => {
       if (!res.confirm) return
       uni.showLoading({ title: '处理中' })
       try {
         const r = await userApi.resetPassword(u.id)
-        if (r.success) uni.showToast({ title: r.message || '已重置', icon: 'success' })
-        else uni.showToast({ title: r.message || '操作失败', icon: 'none' })
+        if (r.success && r.data?.temporaryPassword) {
+          uni.showModal({
+            title: '临时密码（仅显示一次）',
+            content: r.data.temporaryPassword,
+            showCancel: false,
+            confirmText: '我已保存'
+          })
+        } else uni.showToast({ title: r.message || '操作失败', icon: 'none' })
       } finally {
         uni.hideLoading()
       }
@@ -228,5 +245,12 @@ onShow(() => {
   background: #4CAF50;
   border: 2rpx solid #4CAF50;
   color: #fff;
+}
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20rpx;
+  margin-top: 24rpx;
 }
 </style>

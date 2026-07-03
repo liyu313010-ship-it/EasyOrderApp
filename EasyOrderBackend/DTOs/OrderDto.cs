@@ -39,7 +39,7 @@ namespace EasyOrderBackend.DTOs
 
     public class CreateOrderDto
     {
-        public int UserId { get; set; }
+        public string ClientRequestId { get; set; } = string.Empty;
         public List<CreateOrderItemDto> OrderItems { get; set; } = [];
         public string Remark { get; set; } = string.Empty;
         public string TableNumber { get; set; } = string.Empty;
@@ -65,10 +65,12 @@ namespace EasyOrderBackend.DTOs
     {
         public int OrderId { get; set; }
         public string PaymentMethod { get; set; } = string.Empty;
+        public string IdempotencyKey { get; set; } = string.Empty;
     }
 
     public class SettleOrderDto
     {
+        public string IdempotencyKey { get; set; } = string.Empty;
         public string PaymentMethod { get; set; } = string.Empty;
         public int? UserCouponId { get; set; }
         public int? AddressId { get; set; }

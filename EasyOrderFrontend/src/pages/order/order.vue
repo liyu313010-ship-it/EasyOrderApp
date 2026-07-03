@@ -46,7 +46,7 @@
           <view class="order-footer">
             <text class="order-total">¥{{ order.finalAmount }}</text>
             <view class="action-buttons">
-              <view v-if="order.status === 'Submitted'" class="action-btn" @click.stop="goToPayment(order.id)">
+          <view v-if="order.status === 'Served'" class="action-btn" @click.stop="goToPayment(order.id)">
                 <text class="action-text">去结算</text>
               </view>
               <view v-if="canInvoice(order)" class="action-btn outline" @click.stop="goToInvoice(order.id)">
